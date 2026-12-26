@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths-ignore: ['**.md']
   workflow_dispatch:
+    inputs:
+      apple_silicon:
+        description: Use an Apple silicon runner instead of the standard Intel pool
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,8 +17,8 @@ permissions:
 jobs:
   build:
     name: Test and build for iPhone
-    # This image includes the iOS 18.5 Simulator and runs arm64 natively.
-    runs-on: macos-15
+    # Both pools include iOS 18.5. Always build arm64 for the phone and both Simulator slices.
+    runs-on: ${{ inputs.apple_silicon && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
