@@ -12,8 +12,8 @@ permissions:
 jobs:
   build:
     name: Test and build for iPhone
-    # Keep the host separate from the target architecture. Xcode cross-compiles arm64.
-    runs-on: macos-26-intel
+    # This image includes the iOS 18.5 Simulator and runs arm64 natively.
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,11 +52,27 @@ jobs:
           unzip -tq OgniProliva-unsigned.ipa
 
       - name: Upload unsigned IPA
+        timeout-minutes: 4
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: OgniProliva-unsigned.ipa
           archive: false
           if-no-files-found: error
+
+      - name: Start iPhone Simulator while Xcode builds
+        run: |
+          device=$(xcrun simctl list devices available --json | node -e '
+            const devices = JSON.parse(require("fs").readFileSync(0)).devices
+            const runtimes = Object.keys(devices).filter(key => key.includes(".iOS-"))
+            const preferred = runtimes.find(key => key.endsWith(".iOS-18-5"))
+            const phones = runtimes.flatMap(key => devices[key].filter(d => d.name.startsWith("iPhone")))
+            const phone = devices[preferred]?.find(d => d.name === "iPhone 16") || phones[0]
+            if (!phone) throw Error("No iPhone Simulator installed")
+            console.error(phone.name, runtimes.find(key => devices[key].includes(phone)))
+            console.log(phone.udid)
+          ')
+          echo "IPHONE_ID=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
 
       - name: Compile for iOS Simulator
         run: |
@@ -70,6 +86,7 @@ jobs:
           ditto -c -k --norsrc --keepParent "$app" OgniProliva-Simulator.zip
 
       - name: Upload Simulator app
+        timeout-minutes: 4
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: OgniProliva-Simulator.zip
@@ -77,20 +94,10 @@ jobs:
           if-no-files-found: error
 
       - name: Launch game on a simulated iPhone
-        timeout-minutes: 6
+        timeout-minutes: 12
         run: |
           app="$RUNNER_TEMP/Derived/Build/Products/Release-iphonesimulator/OgniProliva.app"
-          device=$(xcrun simctl list devices available --json | node -e '
-            const runtimes = Object.entries(JSON.parse(require("fs").readFileSync(0)).devices)
-              .filter(([name]) => name.includes(".iOS-"))
-              .sort(([a],[b]) => b.localeCompare(a,"en",{numeric:true}))
-            const phones = runtimes.flatMap(([,list]) => list.filter(d => d.name.startsWith("iPhone")))
-            const phone = phones.find(d => d.name.endsWith(" Pro")) || phones[0]
-            if (!phone) throw Error("No iPhone Simulator installed")
-            console.error(phone.name)
-            console.log(phone.udid)
-          ')
-          trap 'xcrun simctl shutdown "$device" || true' EXIT
+          device="$IPHONE_ID"
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$app"
           xcrun simctl launch "$device" "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
