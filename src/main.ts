@@ -259,4 +259,10 @@ document.addEventListener('click',e=>{
 render()
 if(s.outcome!=='playing') open('end')
 if(saveFailed) toast('Сохранение недоступно')
-if('serviceWorker' in navigator && location.protocol==='https:') void navigator.serviceWorker.register('./sw.js')
+if(location.protocol==='https:' || location.protocol==='http:') {
+  const manifest = document.createElement('link')
+  manifest.rel = 'manifest'
+  manifest.href = 'manifest.webmanifest'
+  document.head.append(manifest)
+  if ('serviceWorker' in navigator && location.protocol==='https:') void navigator.serviceWorker.register('./sw.js')
+}
