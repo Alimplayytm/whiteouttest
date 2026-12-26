@@ -1,0 +1,20 @@
+{
+  "name": "ogni-proliva",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "start": "node serve.mjs",
+    "phone": "node serve.mjs --lan",
+    "art": "python art/paint.py"
+  },
+  "engines": { "node": ">=22.18" },
+  "devDependencies": {
+    "@fontsource-variable/rubik": "6.0.0",
+    "@fontsource/russo-one": "6.0.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

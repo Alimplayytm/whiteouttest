@@ -1,0 +1,71 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build for iPhone
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Test campaign and build offline assets
+        run: |
+          npm ci --ignore-scripts
+          npm test
+          npm run build
+          xcodebuild -version
+          plutil -lint ios/Info.plist ios/PrivacyInfo.xcprivacy
+
+      - name: Compile for iPhone without signing
+        run: |
+          xcodebuild -project ios/OgniProliva.xcodeproj -scheme OgniProliva \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/Derived" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          app="$RUNNER_TEMP/Derived/Build/Products/Release-iphoneos/OgniProliva.app"
+          test -x "$app/OgniProliva"
+          test -s "$app/www/index.html"
+          test -s "$app/www/game.js"
+          test -s "$app/www/assets/phone.png"
+          mkdir Payload
+          ditto "$app" Payload/OgniProliva.app
+          ditto -c -k --norsrc --keepParent Payload OgniProliva-unsigned.ipa
+          unzip -tq OgniProliva-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: OgniProliva-unsigned.ipa
+          archive: false
+          if-no-files-found: error
+
+      - name: Compile for iOS Simulator
+        run: |
+          xcodebuild -project ios/OgniProliva.xcodeproj -scheme OgniProliva \
+            -configuration Release -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/Derived" build
+          app="$RUNNER_TEMP/Derived/Build/Products/Release-iphonesimulator/OgniProliva.app"
+          test -s "$app/www/game.js"
+          ditto -c -k --norsrc --keepParent "$app" OgniProliva-Simulator.zip
+
+      - name: Upload Simulator app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: OgniProliva-Simulator.zip
+          archive: false
+          if-no-files-found: error
