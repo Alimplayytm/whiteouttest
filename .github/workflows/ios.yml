@@ -43,7 +43,9 @@ jobs:
           xcrun lipo "$app/OgniProliva" -verify_arch arm64
           test -s "$app/www/index.html"
           test -s "$app/www/game.js"
-          test -s "$app/www/assets/phone.png"
+          for asset in shore ocean pieces; do
+            test -s "$app/www/assets/$asset.webp"
+          done
           mkdir Payload
           ditto "$app" Payload/OgniProliva.app
           ditto -c -k --norsrc --keepParent Payload OgniProliva-unsigned.ipa
@@ -73,3 +75,39 @@ jobs:
           path: OgniProliva-Simulator.zip
           archive: false
           if-no-files-found: error
+
+      - name: Launch game on a simulated iPhone
+        timeout-minutes: 6
+        run: |
+          app="$RUNNER_TEMP/Derived/Build/Products/Release-iphonesimulator/OgniProliva.app"
+          device=$(xcrun simctl list devices available --json | node -e '
+            const runtimes = Object.entries(JSON.parse(require("fs").readFileSync(0)).devices)
+              .filter(([name]) => name.includes(".iOS-"))
+              .sort(([a],[b]) => b.localeCompare(a,"en",{numeric:true}))
+            const phones = runtimes.flatMap(([,list]) => list.filter(d => d.name.startsWith("iPhone")))
+            const phone = phones.find(d => d.name.endsWith(" Pro")) || phones[0]
+            if (!phone) throw Error("No iPhone Simulator installed")
+            console.error(phone.name)
+            console.log(phone.udid)
+          ')
+          trap 'xcrun simctl shutdown "$device" || true' EXIT
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch "$device" "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
+          # A blank WKWebView or launch screen compresses to a very small PNG.
+          for attempt in {1..20}; do
+            sleep 2
+            xcrun simctl io "$device" screenshot OgniProliva-iPhone.png
+            if [[ $(stat -f %z OgniProliva-iPhone.png) -gt 600000 ]]; then
+              exit 0
+            fi
+          done
+          echo "::error::Still waiting for the map to appear after 40 seconds"
+          exit 1
+
+      - name: Upload iPhone screenshot
+        if: always() && hashFiles('OgniProliva-iPhone.png') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: OgniProliva-iPhone.png
+          archive: false

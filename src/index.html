@@ -20,25 +20,43 @@
       <div id="locations"></div>
     </div>
     <header>
-      <button class="identity" data-open="guide" aria-label="О посёлке и цели игры">
-        <img class="portrait" src="assets/captain.png" alt="">
-        <span><strong>Мыс Зори</strong><small id="day"></small></span>
-      </button>
-      <button class="plate weather" data-open="weather" aria-label="Прогноз погоды">
-        <img class="icon" src="assets/weather.png" alt=""><b id="temp"></b>
-      </button>
-      <button class="plate gear" data-open="settings" aria-label="Настройки"><img class="icon" src="assets/settings.png" alt=""></button>
-      <div class="plate resources" id="resources"></div>
+      <button class="identity" data-open="profile" aria-label="Профиль капитана"></button>
+      <div id="resources"></div>
+      <div class="stats">
+        <button id="power" data-open="buildings" aria-label="Мощь и постройки"></button>
+        <button id="temp" data-open="weather" aria-label="Прогноз погоды"></button>
+        <button id="level" data-open="light" aria-label="Маяк"></button>
+        <button class="supply" data-open="stock" aria-label="Запасы к ночи" data-icon="bag"></button>
+        <button class="cart" data-open="trade" aria-label="Обмен ресурсов" data-icon="cart"></button>
+      </div>
     </header>
+    <button class="gear" data-open="settings" aria-label="Настройки" data-icon="gear"></button>
+    <aside aria-label="Быстрые действия">
+      <button data-open="trip" aria-label="Поиск на карте мира" data-icon="compass"><span>Поиск</span></button>
+      <button data-open="events" data-icon="tasks"><span>События</span></button>
+      <button data-open="mission" data-icon="scroll"><span>Задания</span></button>
+      <button id="gift" data-open="gift" data-icon="gift"><span>Припасы</span></button>
+      <button id="queue" data-open="queue" data-icon="fast"><span>Ускорить</span></button>
+      <button id="night" data-open="night" aria-label="Завершить день" data-icon="night"><span id="day"></span></button>
+    </aside>
+    <button id="drawer" data-open="queue" aria-label="Строительство и вылазки"><i></i></button>
+    <div id="orders"></div>
+    <button id="center" data-center aria-label="В центр карты" data-icon="center"></button>
+    <div class="tools">
+      <button data-open="workers" aria-label="Распределить жителей" data-icon="scales"></button>
+      <button data-open="journal" aria-label="Журнал капитана" data-icon="mail"></button>
+    </div>
     <footer>
-      <button id="objective" class="plate goal" data-open="mission"></button>
-      <nav class="plate" aria-label="Управление">
-        <button data-open="buildings"><img class="icon" src="assets/hammer.png" alt="">Постройки</button>
-        <button data-open="workers"><img class="icon" src="assets/team.png" alt="">Жители</button>
-        <button data-open="trip"><span><img class="icon" src="assets/map.png" alt=""><i id="dot"></i></span>Вылазка</button>
-        <button data-open="journal"><img class="icon" src="assets/book.png" alt="">Журнал</button>
+      <button id="objective" data-open="mission"></button>
+      <button id="news" data-open="journal"></button>
+      <nav aria-label="Управление">
+        <button data-open="trip" data-icon="swords"><span>Вылазки</span></button>
+        <button data-open="heroes" data-icon="heroes"><span>Герои</span></button>
+        <button data-open="bag" data-icon="sack"><span>Рюкзак</span></button>
+        <button data-open="trade" data-icon="shop"><span>Лавка</span></button>
+        <button data-open="buildings" data-icon="banner"><span>Здания</span></button>
+        <button id="switch" data-open="world"></button>
       </nav>
-      <button id="night" class="primary" data-open="night"><img class="icon" src="assets/moon.png" alt=""><span>Завершить день</span></button>
     </footer>
     <div id="toast" role="status" aria-live="polite"></div>
   </main>

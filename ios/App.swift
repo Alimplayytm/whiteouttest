@@ -52,6 +52,8 @@ final class GameController: UIViewController, WKNavigationDelegate {
         web.backgroundColor = UIColor(red: 0.04, green: 0.12, blue: 0.27, alpha: 1)
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
+        // The game handles two-finger zoom around the map point under the fingers.
+        web.scrollView.pinchGestureRecognizer?.isEnabled = false
         web.allowsLinkPreview = false
         view = web
         start(web)

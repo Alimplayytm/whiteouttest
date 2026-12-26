@@ -10,7 +10,7 @@ await build({
 })
 for(const file of ['index.html','game.css','manifest.webmanifest']) await cp('src/'+file,'www/'+file)
 for(const file of await readdir('assets')) {
-  if(file.endsWith('.png') && file!=='icon-1024.png') await cp('assets/'+file,'www/assets/'+file)
+  if(file.endsWith('.webp') || /^icon-(180|192|512)\.png$/.test(file)) await cp('assets/'+file,'www/assets/'+file)
 }
 for(const [name,folder,weight] of [['rubik','@fontsource-variable/rubik','wght'],['russo','@fontsource/russo-one','400']]) {
   for(const subset of ['cyrillic','latin']){
